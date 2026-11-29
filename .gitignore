@@ -1,0 +1,7 @@
+# Site-specific values and anything taken from the live router. Never commit these.
+site.env
+backups/
+*.tar.gz
+inventory.env
+*.log
+.DS_Store

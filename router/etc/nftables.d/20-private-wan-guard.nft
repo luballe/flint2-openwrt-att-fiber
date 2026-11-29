@@ -1,0 +1,22 @@
+# Guard against the modem's "private address first" window.
+#
+# An AT&T BGW320 in IP Passthrough hands the router's WAN port a PRIVATE address
+# from its own LAN (MODEM_LAN_NET) whenever the router asks before the modem has
+# broadband, and the public address only later. Long-lived UDP flows opened in
+# that window (WireGuard retries every 5 s) get pinned inside the modem to the
+# private address, and their replies never come back, even after the router
+# holds the public address.
+#
+# This chain drops everything that would leave the WAN with a source address in
+# MODEM_LAN_NET, except traffic to the modem itself (DHCP renewals, its web UI).
+# While the WAN address is private, nothing leaves, so no bad mapping is created.
+#
+# WARNING: if the modem ever loses passthrough mode, the house has NO INTERNET
+# until you delete this file and run `fw4 reload`.
+#
+# firewall4 includes every *.nft in /etc/nftables.d inside `table inet fw4`.
+# scripts/configure.sh installs this file with the two values substituted.
+chain private_wan_guard {
+	type filter hook postrouting priority srcnat + 10; policy accept;
+	oifname "@WAN_DEV@" ip saddr @MODEM_LAN_NET@ ip daddr != @MODEM_LAN_NET@ counter drop comment "WAN holds a private address: send nothing out"
+}
